@@ -1,0 +1,9 @@
+{
+  "name": "id-photo",
+  "private": true,
+  "type": "module",
+  "description": "ビルド不要の静的サイト。package.json はテスト実行用です。",
+  "scripts": {
+    "test": "node --test"
+  }
+}
