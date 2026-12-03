@@ -81,3 +81,19 @@ test('マスクの縮小', () => {
   const m = new Uint8Array(16).fill(255);
   assert.deepEqual([...resizeMask(m, 4, 4, 2, 2)], [255, 255, 255, 255]);
 });
+
+test('範囲だけの合成は、全体の合成と同じ結果になる', async () => {
+  const { composeRegion } = await import('../js/compose.js');
+  const w = 40, h = 30;
+  const src = new Uint8ClampedArray(w * h * 4);
+  for (let i = 0; i < src.length; i++) src[i] = (i * 37) % 256;
+  const mask = new Uint8Array(w * h);
+  for (let i = 0; i < mask.length; i++) mask[i] = ((i % w) + Math.floor(i / w)) % 7 < 3 ? 255 : 0;
+  const o = { w, h, adjust: { ...NEUTRAL_ADJUST, contrast: 20 }, levels: null, mask, bg: BG_COLORS.gray.rgb, feather: 4 };
+  const full = composePixels(src, new Uint8ClampedArray(src.length), o);
+  const part = composeRegion(src, new Uint8ClampedArray(src.length), { x: 10, y: 8, w: 15, h: 12 }, o);
+  for (let y = 8; y < 20; y++) for (let x = 10; x < 25; x++) {
+    const i = (y * w + x) * 4;
+    assert.deepEqual([...part.subarray(i, i + 4)], [...full.subarray(i, i + 4)], `(${x},${y})`);
+  }
+});

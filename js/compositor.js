@@ -30,7 +30,8 @@ export function workLevels() {
   return state.levels[key];
 }
 
-function composeOptions(w, h, mask, scale) {
+/** 現在の設定での合成オプション（scale はプレビューの縮小率） */
+export function composeOptions(w, h, mask, scale = 1) {
   const masked = usesMask();
   return {
     w, h,

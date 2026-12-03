@@ -77,10 +77,10 @@ function boxMean(src, w, h, r, out, tmp) {
 
 /**
  * ガイデッドフィルタ（He et al.）でマスクの境界を整える。
- * guide: 明るさ（0〜1、W×H）。mask は書き換える。
+ * guide: 明るさ（0〜1、W×H）。結果は out（省略時は mask を書き換え）に書く。
  * rect を指定すると、その範囲だけを計算し直す（周囲 2r の画素を参照する）。
  */
-export function guidedFilter(guide, mask, W, H, r, eps, rect = null) {
+export function guidedFilter(guide, mask, W, H, r, eps, rect = null, out = mask) {
   const R = rect ?? { x: 0, y: 0, w: W, h: H };
   const x0 = Math.max(0, Math.floor(R.x) - 2 * r);
   const y0 = Math.max(0, Math.floor(R.y) - 2 * r);
@@ -126,10 +126,10 @@ export function guidedFilter(guide, mask, W, H, r, eps, rect = null) {
     for (let x = rx0; x < rx1; x++) {
       const i = (y - y0) * w + (x - x0);
       const q = meanA[i] * I[i] + meanB[i];
-      mask[y * W + x] = q <= 0 ? 0 : q >= 1 ? 255 : Math.round(q * 255);
+      out[y * W + x] = q <= 0 ? 0 : q >= 1 ? 255 : Math.round(q * 255);
     }
   }
-  return mask;
+  return out;
 }
 
 /** 人物（128以上）の割合 */
@@ -140,10 +140,14 @@ export function personRatio(mask) {
 }
 
 /** 境界のぼかし：半径 radius（px）のガウスぼかしを3回の平均で近似する。新しいマスクを返す。 */
+export function featherBox(radius) {
+  const sigma = radius / 2;
+  return Math.max(1, Math.round((Math.sqrt((12 * sigma * sigma) / 3 + 1) - 1) / 2));
+}
+
 export function featherMask(mask, W, H, radius) {
   if (radius <= 0) return mask;
-  const sigma = radius / 2;
-  const box = Math.max(1, Math.round((Math.sqrt((12 * sigma * sigma) / 3 + 1) - 1) / 2));
+  const box = featherBox(radius);
   let a = Float32Array.from(mask);
   let b = new Float32Array(a.length);
   const tmp = new Float32Array(a.length);

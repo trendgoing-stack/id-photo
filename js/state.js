@@ -3,6 +3,7 @@ import { getSetting, setSetting } from './storage.js';
 import { DEFAULT_PRESET_ID, getPreset, isPresetId } from './presets.js';
 import { releaseCanvas, resizeImage } from './canvas.js';
 import { NEUTRAL_ADJUST } from './adjust.js';
+import { MaskHistory } from './mask-brush.js';
 
 const PREVIEW_MAX = 2048;
 
@@ -30,6 +31,8 @@ export const state = {
   autoMask: null,
   /** 境界のぼかし（作業画像の px） */
   feather: 2,
+  /** ブラシの元に戻す／やり直し */
+  maskHistory: new MaskHistory(),
   /** 色の補正 */
   adjust: { ...NEUTRAL_ADJUST },
   /** 調整画面のステップ：'position' | 'background' | 'color' */
@@ -112,12 +115,17 @@ export function clearWork() {
 
 export function setMask(mask, { auto = false } = {}) {
   state.mask = mask;
-  if (auto) state.autoMask = mask.slice();
+  if (auto) {
+    state.autoMask = mask.slice();
+    state.maskHistory.clear();
+  }
   state.levels.masked = null;
 }
 
+/** マスクと修正の履歴を破棄する */
 export function clearMask() {
   state.mask = null;
   state.autoMask = null;
-  state.levels.masked = null;
+  state.maskHistory?.clear();
+  if (state.levels) state.levels.masked = null;
 }

@@ -3,6 +3,9 @@
 import { ML_BASE, mlUrl } from './ml-cache.js';
 import { debugSet } from './debug.js';
 
+// 比較用：?ml=cpu で最初から CPU を使う
+const FORCE_CPU = new URLSearchParams(location.search).get('ml') === 'cpu';
+
 let vision = null;
 let segmenter = null;
 let delegate = null;
@@ -25,7 +28,7 @@ async function create(kind) {
   });
 }
 
-async function ensure(preferCpu = false) {
+async function ensure(preferCpu = FORCE_CPU) {
   if (segmenter) return;
   const t0 = performance.now();
   if (!preferCpu) {

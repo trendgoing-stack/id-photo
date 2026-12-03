@@ -6,7 +6,7 @@ import { pickView } from './ui/pick.js';
 import { editView } from './ui/edit.js';
 import { exportView } from './ui/export-view.js';
 
-export const APP_VERSION = '0.3.0';
+export const APP_VERSION = '0.3.1';
 
 defineRoute('/', homeView);
 defineRoute('/camera', cameraView);

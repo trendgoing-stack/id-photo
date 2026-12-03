@@ -32,8 +32,12 @@ export function trackPointers(el, handlers) {
   const down = (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (pts.size >= 2) return;
-    el.setPointerCapture?.(e.pointerId);
     pts.set(e.pointerId, local(e));
+    try {
+      el.setPointerCapture(e.pointerId);
+    } catch {
+      // 取れなくても動作は続ける
+    }
     last = snapshot();
     e.preventDefault();
   };
