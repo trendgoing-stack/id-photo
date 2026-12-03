@@ -530,3 +530,46 @@ dialog.confirm .dialog-actions { display: flex; justify-content: flex-end; gap: 
   z-index: 200;
   border-radius: 6px;
 }
+
+/* ---------- 調整パネル（フェーズ2） ---------- */
+.step-panel { display: grid; gap: 10px; }
+.slider-row {
+  display: grid;
+  grid-template-columns: 5.2em 1fr auto;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap);
+}
+.slider-label { font-size: .85rem; font-weight: 700; line-height: 1.25; }
+.slider-value { font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+.slider-hint { font-size: .75rem; color: var(--muted); white-space: nowrap; }
+.btn.small { min-height: var(--tap); padding: 6px 10px; font-size: .85rem; }
+.btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.btn.on { border-color: var(--accent); background: var(--accent-soft); color: var(--fg); }
+.step-panel .note { font-size: .8rem; }
+.color-canvas { position: absolute; display: block; background: #fff; }
+
+/* ---------- 連写から選ぶ ---------- */
+.pick-main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pick-main canvas { max-width: 100%; max-height: 42dvh; border-radius: 6px; background: #000; }
+.thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.thumb {
+  padding: 0;
+  border: 3px solid transparent;
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+  overflow: hidden;
+  min-height: var(--tap);
+}
+.thumb canvas { display: block; width: 100%; height: auto; }
+.thumb[aria-pressed="true"] { border-color: var(--accent); }
+
+/* ---------- 出力（フェーズ2） ---------- */
+.export-preview.sheet { max-width: 100%; max-height: 50dvh; }

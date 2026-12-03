@@ -1,6 +1,6 @@
 # 履歴書フォト
 
-iPhone で履歴書・証明写真を撮影し、規定サイズに切り抜いて、Web応募用の JPEG を作る PWA です（開発中：フェーズ1）。
+iPhone で履歴書・証明写真を撮影し、規定サイズに切り抜いて、Web応募用の JPEG を作る PWA です（開発中：フェーズ2）。
 
 公開URL: https://trendgoing-stack.github.io/id-photo/
 

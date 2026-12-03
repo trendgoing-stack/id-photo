@@ -1,5 +1,28 @@
 // 出力：縮小 → JPEG 化 → JFIF を 350dpi に書き換え → ファイル名
 import { setJfifDensity } from './jfif.js';
+import { createCanvas, ctx2d, releaseCanvas, resizeImage } from './canvas.js';
+import { CUT_LINE_MM, mmToPx, slotToPx } from './layout.js';
+
+/** 仕上がり画像を面付けした印刷用シートを作る（用紙は白、各写真の外側にカット用の枠線）。 */
+export function renderSheet(finalCanvas, layout) {
+  const c = createCanvas(layout.widthPx, layout.heightPx);
+  const g = ctx2d(c, { alpha: false });
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, c.width, c.height);
+  if (layout.slots.length === 0) return c;
+  const first = slotToPx(layout.slots[0]);
+  const photo = resizeImage(finalCanvas, finalCanvas.width, finalCanvas.height, first.w, first.h);
+  const lw = mmToPx(CUT_LINE_MM);
+  g.strokeStyle = '#BBBBBB';
+  g.lineWidth = lw;
+  for (const s of layout.slots) {
+    const p = slotToPx(s);
+    g.drawImage(photo, p.x, p.y, p.w, p.h);
+    g.strokeRect(p.x - lw / 2, p.y - lw / 2, p.w + lw, p.h + lw);
+  }
+  releaseCanvas(photo);
+  return c;
+}
 
 export const DPI = 350;
 
@@ -22,6 +45,12 @@ export function timestamp(d = new Date()) {
 export function photoFileName(preset, d = new Date()) {
   return `photo_${preset.heightMm}x${preset.widthMm}mm_${timestamp(d)}.jpg`;
 }
+
+export function printFileName(paperId, preset, d = new Date()) {
+  return `print_${paperId}_${preset.heightMm}x${preset.widthMm}mm_${timestamp(d)}.jpg`;
+}
+
+export const PRINT_QUALITY = 0.95;
 
 function toBlob(canvas, type, quality) {
   return new Promise((resolve, reject) => {

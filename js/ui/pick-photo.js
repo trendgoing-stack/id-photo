@@ -1,7 +1,7 @@
 // 「写真を選ぶ」：ファイル選択 → 読み込み → 調整画面へ
 import { h } from '../dom.js';
 import { importImage, IMPORT_ERROR_MESSAGE } from '../importer.js';
-import { setSource } from '../state.js';
+import { clearBurst, setSource } from '../state.js';
 import { navigate } from '../router.js';
 import { debugSet } from '../debug.js';
 import { hideBusy, showBusy, toast } from './feedback.js';
@@ -32,6 +32,7 @@ async function openFile(file) {
   try {
     const { bitmap, info } = await importImage(file);
     debugSet('import', `${info.path} ${info.natural}→${info.result}${info.mismatch ? ` (CIB ${info.mismatch} を不採用)` : ''}${info.cibError ? ` (CIB ${info.cibError})` : ''}`);
+    clearBurst();
     await setSource(bitmap, { origin: 'file' });
     navigate('/edit');
   } catch (e) {

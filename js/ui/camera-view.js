@@ -1,10 +1,10 @@
 // 撮影画面（#/camera）
 import { h, svg } from '../dom.js';
 import { getSetting, isBool, oneOf, setSetting } from '../storage.js';
-import { currentPreset, setSource } from '../state.js';
+import { clearBurst, currentPreset, setBurst, setSource } from '../state.js';
 import { goBack, navigate } from '../router.js';
 import { attachStream, captureFrame, countVideoInputs, openCamera, stopStream, takePendingCamera } from '../camera.js';
-import { beep, countdown, primeAudio } from '../timer.js';
+import { beep, countdown, primeAudio, wait } from '../timer.js';
 import { debugSet } from '../debug.js';
 import { segmented } from './components.js';
 import { pickPhoto } from './pick-photo.js';
@@ -12,6 +12,8 @@ import { toast } from './feedback.js';
 
 const TIMER_VALUES = [0, 3, 5, 10];
 const TIMER_DEFAULT = { user: 5, environment: 0 };
+const BURST_COUNT = 3;
+const BURST_INTERVAL = 700; // ms
 
 const timerKey = (facing) => `timer.${facing}`;
 const loadTimer = (facing) => getSetting(timerKey(facing), TIMER_DEFAULT[facing], oneOf(...TIMER_VALUES));
@@ -235,13 +237,31 @@ function mount(root) {
       }
       count.hidden = true;
       capturing = true;
-      if (soundOn) beep(1320, 0.15);
-      const hint = cropHint();
-      const bitmap = await captureFrame(video, facing === 'user' && mirrorSave);
-      doFlash();
-      await setSource(bitmap, { origin: 'camera', cropHint: hint });
+      const mirror = facing === 'user' && mirrorSave;
+      const burst = timerSec >= 1 && getSetting('burst', true, isBool);
+      const shots = [];
+      try {
+        const t0 = performance.now();
+        for (let i = 0; i < (burst ? BURST_COUNT : 1); i++) {
+          if (i > 0) await wait(Math.max(0, t0 + BURST_INTERVAL * i - performance.now()), signal);
+          if (soundOn) beep(1320, 0.15);
+          const hint = cropHint();
+          shots.push({ bitmap: await captureFrame(video, mirror), cropHint: hint });
+          doFlash();
+        }
+      } catch (e) {
+        shots.forEach((s) => s.bitmap.close?.());
+        throw e;
+      }
       await new Promise((r) => setTimeout(r, 150)); // 白く光らせてから遷移
-      if (mounted) navigate('/edit');
+      if (burst) {
+        setBurst(shots);
+        if (mounted) navigate('/pick');
+      } else {
+        clearBurst();
+        await setSource(shots[0].bitmap, { origin: 'camera', cropHint: shots[0].cropHint });
+        if (mounted) navigate('/edit');
+      }
     } catch (e) {
       if (e?.name !== 'AbortError') {
         console.error(e);
