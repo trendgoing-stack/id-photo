@@ -65,7 +65,7 @@ function mount(root) {
     label: 'セルフタイマー',
     hideLabel: true,
     className: 'cam-timer',
-    options: TIMER_VALUES.map((v) => ({ value: v, label: v === 0 ? 'タイマーなし' : `${v}秒` })),
+    options: TIMER_VALUES.map((v) => ({ value: v, label: v === 0 ? 'なし' : `${v}秒` })),
     value: timerSec,
     onChange: (v) => {
       timerSec = v;
