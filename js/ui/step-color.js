@@ -3,8 +3,8 @@
 import { h } from '../dom.js';
 import { state } from '../state.js';
 import { ADJUST_RANGE, NEUTRAL_ADJUST } from '../adjust.js';
-import { adjustImageData, workLevels } from '../compositor.js';
-import { createCanvas, ctx2d, releaseCanvas, resizeImage } from '../canvas.js';
+import { composePreview, createPreviewSource } from '../compositor.js';
+import { createCanvas, releaseCanvas } from '../canvas.js';
 
 const SLIDERS = [
   { key: 'brightness', label: '明るさ' },
@@ -46,7 +46,8 @@ export function createColorStep(ctx) {
 
   let canvas = null;
   let g = null;
-  let base = null; // 縮小した作業画像の ImageData
+  const previewSource = createPreviewSource();
+  let pw = 0;
   let raf = 0;
   let ro = null;
 
@@ -82,15 +83,7 @@ export function createColorStep(ctx) {
     const fh = fw / aspect;
     Object.assign(canvas.style, { width: `${fw}px`, height: `${fh}px`, left: `${(r.width - fw) / 2}px`, top: `${(r.height - fh) / 2}px` });
     const dpr = Math.min(window.devicePixelRatio || 1, 3);
-    const pw = Math.min(W, Math.round(fw * dpr));
-    const ph = Math.round((pw * H) / W);
-    if (!base || base.width !== pw) {
-      const small = resizeImage(state.work, W, H, pw, ph);
-      base = ctx2d(small, { willReadFrequently: true }).getImageData(0, 0, pw, ph);
-      releaseCanvas(small);
-      canvas.width = pw;
-      canvas.height = ph;
-    }
+    pw = Math.min(W, Math.round(fw * dpr));
     draw();
   }
 
@@ -102,9 +95,14 @@ export function createColorStep(ctx) {
   }
 
   function draw() {
-    if (!canvas || !base) return;
-    const levels = state.adjust.auto ? workLevels() : null;
-    g.putImageData(adjustImageData(base, state.adjust, levels), 0, 0);
+    if (!canvas || !pw || !state.work) return;
+    const src = previewSource(pw);
+    if (canvas.width !== src.base.width) {
+      canvas.width = src.base.width;
+      canvas.height = src.base.height;
+    }
+    // 背景を置き換える場合、補正は人物の部分にだけかかり、背景色は変わらない
+    g.putImageData(composePreview(src), 0, 0);
   }
 
   function activate() {
@@ -114,7 +112,6 @@ export function createColorStep(ctx) {
     canvas.setAttribute('aria-label', '色の補正のプレビュー');
     g = canvas.getContext('2d');
     stage.append(canvas);
-    base = null;
     syncValues();
     ro = new ResizeObserver(layout);
     ro.observe(stage);
@@ -131,8 +128,7 @@ export function createColorStep(ctx) {
     }
     canvas = null;
     g = null;
-    base = null;
   }
 
-  return { panel, activate, deactivate };
+  return { panel, activate, deactivate, refresh: schedule };
 }

@@ -1,36 +1,86 @@
-// 作業画像から仕上がりの画像を作る（色の補正 → 背景との合成はフェーズ3で追加）。
-import { createCanvas, ctx2d } from './canvas.js';
-import { applyLuts, buildLuts, computeLevels, isNeutral } from './adjust.js';
+// 作業画像から仕上がり画像・プレビューを作る（DOM 側）。
+import { createCanvas, ctx2d, releaseCanvas, resizeImage } from './canvas.js';
+import { computeLevels } from './adjust.js';
+import { BG_COLORS, composePixels } from './compose.js';
+import { resizeMask } from './mask.js';
 import { state } from './state.js';
 
-/** 作業画像の自動補正の範囲（キャッシュする）。 */
-export function workLevels() {
-  if (!state.work) return null;
-  if (!state.levels) {
-    const c = state.work;
-    const data = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
-    state.levels = computeLevels(data);
-  }
-  return state.levels;
+/** 背景を置き換えるか（色が選ばれていて、マスクがある） */
+export function usesMask() {
+  return state.bg !== 'none' && state.mask !== null;
 }
 
-/** ImageData に補正をかける（src と同じサイズの新しい ImageData を返す）。 */
-export function adjustImageData(src, adjust, levels) {
-  const out = new ImageData(src.width, src.height);
-  applyLuts(src.data, out.data, buildLuts(adjust, levels));
-  return out;
+let workDataCache = { work: null, data: null };
+
+/** 作業画像の ImageData（作業画像が変わるまでキャッシュ） */
+export function workImageData() {
+  if (workDataCache.work !== state.work) {
+    const c = state.work;
+    workDataCache = { work: c, data: c.getContext('2d').getImageData(0, 0, c.width, c.height) };
+  }
+  return workDataCache.data;
+}
+
+/** 自動補正の範囲。背景を置き換える場合はマスクが128以上の画素だけで計算する。 */
+export function workLevels() {
+  if (!state.work) return null;
+  const masked = usesMask();
+  const key = masked ? 'masked' : 'plain';
+  if (!state.levels[key]) state.levels[key] = computeLevels(workImageData().data, masked ? state.mask : null);
+  return state.levels[key];
+}
+
+function composeOptions(w, h, mask, scale) {
+  const masked = usesMask();
+  return {
+    w, h,
+    adjust: state.adjust,
+    levels: state.adjust.auto ? workLevels() : null,
+    mask: masked ? mask : null,
+    bg: masked ? BG_COLORS[state.bg].rgb : null,
+    feather: state.feather * scale,
+  };
 }
 
 /** 作業画像と同じ解像度の仕上がり画像（canvas）を作る。 */
 export function renderFinal() {
-  const work = state.work;
-  const c = createCanvas(work.width, work.height);
+  const src = workImageData();
+  const { width: w, height: h } = src;
+  const c = createCanvas(w, h);
   const g = ctx2d(c, { willReadFrequently: true });
-  g.drawImage(work, 0, 0);
-  const levels = state.adjust.auto ? workLevels() : null;
-  if (isNeutral(state.adjust, levels)) return c;
-  const id = g.getImageData(0, 0, c.width, c.height);
-  applyLuts(id.data, id.data, buildLuts(state.adjust, levels));
-  g.putImageData(id, 0, 0);
+  const out = g.createImageData(w, h);
+  composePixels(src.data, out.data, composeOptions(w, h, state.mask, 1));
+  g.putImageData(out, 0, 0);
   return c;
+}
+
+/**
+ * プレビュー用の縮小した元データ。幅 pw ごと・マスクごとにキャッシュする。
+ * @returns {{base: ImageData, mask: Uint8Array|null, scale: number}}
+ */
+export function createPreviewSource() {
+  let cache = { pw: 0, work: null, base: null, maskSrc: null, mask: null };
+  return function get(pw) {
+    const W = state.work.width;
+    const H = state.work.height;
+    const ph = Math.round((pw * H) / W);
+    if (cache.pw !== pw || cache.work !== state.work) {
+      const small = resizeImage(state.work, W, H, pw, ph);
+      cache = { pw, work: state.work, base: ctx2d(small, { willReadFrequently: true }).getImageData(0, 0, pw, ph), maskSrc: null, mask: null };
+      releaseCanvas(small);
+    }
+    if (cache.maskSrc !== state.mask) {
+      cache.maskSrc = state.mask;
+      cache.mask = state.mask ? resizeMask(state.mask, W, H, pw, ph) : null;
+    }
+    return { base: cache.base, mask: cache.mask, scale: pw / W };
+  };
+}
+
+/** プレビューの仕上がりを ImageData で返す。 */
+export function composePreview(src) {
+  const { base, mask, scale } = src;
+  const out = new ImageData(base.width, base.height);
+  composePixels(base.data, out.data, composeOptions(base.width, base.height, mask, scale));
+  return out;
 }
