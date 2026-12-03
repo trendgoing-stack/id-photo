@@ -57,6 +57,10 @@ function mount(root) {
       ]),
     ]),
     h('p', { class: 'note', text: '画像は外部に送信されず、端末内にも保存されません（再読み込みすると消えます）。' }),
+    h('nav', { class: 'home-links' }, [
+      h('button', { class: 'btn', type: 'button', onClick: () => navigate('/help') }, ['ヘルプ']),
+      h('button', { class: 'btn', type: 'button', onClick: () => navigate('/settings') }, ['設定']),
+    ]),
   ]));
 }
 

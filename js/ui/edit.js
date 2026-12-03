@@ -96,7 +96,7 @@ function mount(root) {
   async function generateMask() {
     try {
       if (!(await isPrepared())) {
-        const ok = await confirmDialog(`背景処理用のデータ（約${formatMB(downloadBytes())}）をダウンロードします。よろしいですか？`, { ok: 'ダウンロード' });
+        const ok = await confirmDialog(`背景処理用のデータ（約${formatMB(downloadBytes())}）をダウンロードします。取得後はオフラインでも使えます。よろしいですか？`, { ok: 'ダウンロード' });
         if (!ok) {
           state.bg = 'none';
           return false;

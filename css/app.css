@@ -632,3 +632,47 @@ dialog.confirm .dialog-actions { display: flex; justify-content: flex-end; gap: 
 .btn-row.three { grid-template-columns: 1fr 1fr 1fr; }
 .btn-row .field { min-width: 0; }
 .btn-row .btn.small { padding: 6px 4px; font-size: .8rem; }
+
+/* ---------- 設定・ヘルプ ---------- */
+.stack { display: grid; gap: 12px; }
+.stack h2, .notes h2 { font-size: 1rem; }
+.stack ul, .notes ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; font-size: .92rem; }
+.setting { display: grid; gap: 4px; }
+.ml-status { font-weight: 700; }
+.ml-progress { width: 100%; height: 8px; accent-color: var(--accent); }
+.license-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: .72rem;
+  line-height: 1.5;
+  max-height: 60dvh;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.home-links { display: flex; gap: 10px; }
+.home-links .btn { flex: 1; }
+.notes { display: grid; gap: 8px; }
+
+/* 更新の案内。撮影・連写の選択・調整・出力の画面では出さない（作業中の画像が消えるため） */
+.update-banner {
+  position: fixed;
+  left: calc(var(--sal) + 12px);
+  right: calc(var(--sar) + 12px);
+  bottom: calc(var(--sab) + 12px);
+  z-index: 50;
+  min-height: var(--tap);
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  box-shadow: 0 4px 16px rgb(0 0 0 / .3);
+  touch-action: manipulation;
+  cursor: pointer;
+}
+body[data-route="camera"] .update-banner,
+body[data-route="pick"] .update-banner,
+body[data-route="edit"] .update-banner,
+body[data-route="export"] .update-banner { display: none; }

@@ -207,6 +207,13 @@ function mount(root) {
     }),
     dataSection,
     printSection,
+    h('section', { class: 'card notes' }, [
+      h('h2', { text: '提出の前に' }),
+      h('ul', null, [
+        h('li', { text: '証明写真の一般的な条件：3か月以内に撮影、正面、無帽、無地の背景、過度な加工をしないこと。提出先の規定を優先してください。' }),
+        h('li', { text: '提出先によっては、背景の加工が認められない場合があります。' }),
+      ]),
+    ]),
   ]));
 
   showMode(mode);

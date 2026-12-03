@@ -1,10 +1,11 @@
 // MediaPipe ImageSegmenter（selfie_segmenter）で人物の確信度マスクを得る。
-// GPU で初期化し、失敗したら CPU で作り直す。背景のステップを離れたら close() で解放する。
+// CPU で動かす（iPhone の実測で GPU より速かったため。?ml=gpu で GPU を試せる。GPU で失敗したら CPU で作り直す）。
+// 背景のステップを離れたら close() で解放する。
 import { ML_BASE, mlUrl } from './ml-cache.js';
 import { debugSet } from './debug.js';
 
-// 比較用：?ml=cpu で最初から CPU を使う
-const FORCE_CPU = new URLSearchParams(location.search).get('ml') === 'cpu';
+// 比較用：?ml=gpu で GPU を先に試す
+const PREFER_CPU = new URLSearchParams(location.search).get('ml') !== 'gpu';
 
 let vision = null;
 let segmenter = null;
@@ -28,7 +29,7 @@ async function create(kind) {
   });
 }
 
-async function ensure(preferCpu = FORCE_CPU) {
+async function ensure(preferCpu = PREFER_CPU) {
   if (segmenter) return;
   const t0 = performance.now();
   if (!preferCpu) {
